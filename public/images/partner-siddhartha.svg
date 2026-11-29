@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 750" fill="none">
+  <rect width="600" height="750" fill="#EFECE6"/>
+  <rect x="24" y="24" width="552" height="702" stroke="#DCD9D1" stroke-width="1"/>
+  <line x1="24" y1="540" x2="576" y2="540" stroke="#DCD9D1" stroke-width="1"/>
+  <circle cx="300" cy="310" r="185" stroke="#9A8055" stroke-width="1" stroke-opacity="0.35"/>
+  <!-- Stylized portrait silhouette -->
+  <circle cx="300" cy="285" r="65" fill="#DED9CE" stroke="#191919" stroke-width="1.25"/>
+  <path d="M182 540C182 450 230 394 300 394C370 394 418 450 418 540" fill="#20211F"/>
+  <path d="M276 396L300 444L324 396" fill="#F7F6F2" stroke="#191919" stroke-width="1"/>
+  <!-- Editorial caption plaque -->
+  <text x="56" y="605" fill="#9A8055" font-family="Georgia, serif" font-size="13" letter-spacing="3">CHAMBERS ARCHIVE · PORTRAIT III</text>
+  <text x="56" y="642" fill="#191919" font-family="Georgia, serif" font-size="24">Adv. Siddhartha Bikram Shah</text>
+  <text x="56" y="672" fill="#66645F" font-family="sans-serif" font-size="13" letter-spacing="0.5">Partner  Commercial Disputes, IP &amp; Technology Law</text>
+</svg>
