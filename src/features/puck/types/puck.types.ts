@@ -374,11 +374,51 @@ export interface TabbedAccordionProps {
   styles: TabbedAccordionStyles;
 }
 
+export interface WebsiteHeaderProps {
+  brandName: string;
+  logoUrl?: string;
+  navItems: Array<{
+    label: string;
+    href?: string;
+  }>;
+  ctaLabel?: string;
+  showCta?: boolean;
+  sticky?: boolean;
+  theme?: 'light' | 'dark';
+  layout?: {
+    padding?: string;
+  };
+}
+
+export interface HeroSlide {
+  badge?: string;
+  title: string;
+  description?: string;
+  ctaLabel?: string;
+  bgImage?: string;
+}
+
+export interface HeroSliderProps {
+  slides: HeroSlide[];
+  showArrows?: boolean;
+  showDots?: boolean;
+  autoScroll?: boolean;
+  autoScrollInterval?: number;
+  scrollDirection?: 'left' | 'right';
+  align?: 'left' | 'center' | 'right';
+  theme?: 'light' | 'dark';
+  layout?: {
+    padding?: string;
+  };
+}
+
 export type TemplatePuckComponentProps = {
   Container: ContainerProps;
   TextNode: TextNodeProps;
   LinkNode: LinkNodeProps;
   ImageNode: ImageNodeProps;
+  Header: WebsiteHeaderProps;
+  HeroSlider: HeroSliderProps;
   NavHeader: NavHeaderProps;
   OrbitalShowcase: OrbitalShowcaseProps;
   AccordionList: AccordionListProps;

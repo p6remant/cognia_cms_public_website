@@ -1,9 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Cormorant_Garamond, Inter, Noto_Sans_Devanagari } from 'next/font/google';
-import { AppLink, buildCssVarsStyle } from '@/components/ui';
-import { getDefaultTemplate } from '@/lib/template-service';
-import { cn } from '@/lib/utils';
+import { AppLink } from '@/components/ui';
 import './globals.css';
 
 const cormorant = Cormorant_Garamond({
@@ -28,23 +26,8 @@ const notoDevanagari = Noto_Sans_Devanagari({
   display: 'swap',
 });
 
-const defaultTemplate = getDefaultTemplate();
-const rootTitle =
-  defaultTemplate.puckData.root.props?.title ??
-  'Law Chambers & Legal Research | Advocates & Legal Consultants — Kathmandu';
-const rootDescription =
-  defaultTemplate.puckData.root.props?.description ?? defaultTemplate.description;
-
 export const metadata: Metadata = {
-  title: rootTitle,
-  description: rootDescription,
-  openGraph: {
-    title: rootTitle,
-    description: rootDescription,
-    type: 'website',
-    locale: 'en_NP',
-    siteName: 'Law Chambers & Legal Research',
-  },
+  title: 'Website',
 };
 
 export default function RootLayout({
@@ -52,15 +35,16 @@ export default function RootLayout({
 }: Readonly<{
   children: ReactNode;
 }>) {
-  const { classes, vars } = defaultTemplate.themeStyles;
-
   return (
     <html
       lang="en"
       className={`${cormorant.variable} ${inter.variable} ${notoDevanagari.variable}`}
     >
-      <body style={buildCssVarsStyle(vars)} className={cn(classes.body)}>
-        <AppLink href="#main-content" className={cn(classes.skipLink)}>
+      <body className="min-h-screen antialiased">
+        <AppLink
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-dark focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-paper"
+        >
           Skip to main content
         </AppLink>
         {children}

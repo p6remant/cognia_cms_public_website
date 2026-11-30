@@ -4,14 +4,17 @@ import {
   AppImage,
   AppLink,
   ButtonLink,
+  HeroSliderWidget,
   NavHeaderWidget,
   OrbitalShowcaseWidget,
   TabbedAccordionWidget,
+  WebsiteHeaderWidget,
   buildCssVarsStyle,
 } from '@/components/ui';
 import type {
   AccordionListProps,
   ContainerRenderProps,
+  HeroSliderProps,
   ImageNodeProps,
   LinkNodeRenderProps,
   NavHeaderProps,
@@ -19,6 +22,7 @@ import type {
   TabbedAccordionProps,
   TemplatePuckConfig,
   TextNodeRenderProps,
+  WebsiteHeaderProps,
 } from '@/features/puck/types/puck.types';
 import { cn } from '@/lib/utils';
 
@@ -259,6 +263,14 @@ export const puckConfig: TemplatePuckConfig = {
           ) : null}
         </div>
       ),
+    },
+    Header: {
+      label: 'Website Header',
+      render: (props: WebsiteHeaderProps) => <WebsiteHeaderWidget {...props} />,
+    },
+    HeroSlider: {
+      label: 'Hero Slider',
+      render: (props: HeroSliderProps) => <HeroSliderWidget {...props} />,
     },
     NavHeader: {
       label: 'Navigation Header',
