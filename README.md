@@ -33,11 +33,18 @@ pnpm install
 
 > Running `pnpm install` automatically initializes Husky git hooks via the `prepare` script.
 
+Create a local `.env` from `.env.sample` and set `API_BASE_URL` as needed. The local `.env` file
+is ignored by Git.
+
 ### 2. Start the Development Server
 
 ```bash
 pnpm run dev
 ```
+
+The homepage is server-rendered for each request. Set `API_BASE_URL` in `.env`; the incoming
+request domain is sent to the CMS in the `X-Website-Domain` header, and the Puck payload from
+`data.content` is rendered by the configured Puck components.
 
 ### 3. Build for Production
 
