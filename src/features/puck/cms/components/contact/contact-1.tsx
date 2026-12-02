@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { type PuckContext } from '@puckeditor/core';
 import { BlockLayout } from '@/features/puck/cms/components/BlockLayout';
 import { ContactForm } from '@/features/puck/cms/components/contact/contact-form';
 import { type Contact1Props } from '@/features/puck/cms/types';
@@ -8,7 +9,9 @@ import { resolveContact1Props } from '@/features/puck/cms/utils/contact-utils';
  * Editable Contact 1 section block rendering a simple centered contact form
  * with pure black/white theme switching and monochrome styling.
  */
-export function Contact1(props: Contact1Props) {
+export function Contact1(
+  props: Contact1Props & { puck?: Partial<PuckContext>; websiteId?: string }
+) {
   const resolved = resolveContact1Props(props);
   const headingId = useId();
 
@@ -46,6 +49,11 @@ export function Contact1(props: Contact1Props) {
             successMessage={resolved.successMessage}
             errorMessage={resolved.errorMessage}
             themeClasses={resolved.themeClasses}
+            submitMode={resolved.submitMode}
+            actionType={resolved.actionType}
+            redirectUrl={resolved.redirectUrl}
+            websiteId={props.websiteId}
+            puck={props.puck}
           />
         </div>
       </BlockLayout>

@@ -11,6 +11,8 @@ export interface PuckPageRendererProps {
   themeStyles?: ThemeStyleTokens;
   className?: string;
   isPreview?: boolean;
+  websiteId?: string;
+  websiteDomain?: string;
 }
 
 export function PuckPageRenderer({
@@ -18,6 +20,8 @@ export function PuckPageRenderer({
   themeStyles,
   className,
   isPreview = false,
+  websiteId,
+  websiteDomain,
 }: PuckPageRendererProps) {
   return (
     <div
@@ -26,7 +30,15 @@ export function PuckPageRenderer({
       className={cn(themeStyles?.classes.pageWrapper, className)}
     >
       {themeStyles?.customCss ? <style>{themeStyles.customCss}</style> : null}
-      <Render config={puckConfig} data={data} />
+      <Render
+        config={puckConfig}
+        data={data}
+        metadata={{
+          isPreview,
+          ...(websiteId ? { websiteId } : {}),
+          ...(websiteDomain ? { websiteDomain } : {}),
+        }}
+      />
     </div>
   );
 }

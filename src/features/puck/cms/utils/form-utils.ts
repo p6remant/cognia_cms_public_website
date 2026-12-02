@@ -100,6 +100,32 @@ export function resolveFormWebsiteId(context?: {
 }
 
 /**
+ * Resolves the target website domain from explicit props, Puck runtime metadata, or browser hostname.
+ */
+export function resolveFormWebsiteDomain(context?: {
+  websiteDomain?: unknown;
+  puck?: {
+    metadata?: Record<string, unknown>;
+  };
+}): string {
+  const directDomain = context?.websiteDomain;
+  if (typeof directDomain === 'string' && directDomain.trim().length > 0) {
+    return directDomain.trim();
+  }
+
+  const metadataDomain = context?.puck?.metadata?.websiteDomain;
+  if (typeof metadataDomain === 'string' && metadataDomain.trim().length > 0) {
+    return metadataDomain.trim();
+  }
+
+  if (typeof window !== 'undefined' && window.location.hostname) {
+    return window.location.hostname.trim();
+  }
+
+  return '';
+}
+
+/**
  * Resolves a form submit mode value, returning 'action' or 'redirect' if valid, else fallback.
  */
 export function resolveFormSubmitMode(

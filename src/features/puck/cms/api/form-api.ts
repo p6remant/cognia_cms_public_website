@@ -69,18 +69,26 @@ function normalizeFormSubmissionResponse(response: unknown): FormSubmissionResul
 async function postPublicForm(
   endpoint: string,
   websiteId: string,
-  payload: Record<string, unknown>
+  payload: Record<string, unknown>,
+  websiteDomain?: string
 ): Promise<FormSubmissionResult> {
   const trimmedWebsiteId = typeof websiteId === 'string' ? websiteId.trim() : '';
-  if (!trimmedWebsiteId) {
-    throw new Error('Website ID is required to submit this form.');
+  const trimmedWebsiteDomain = typeof websiteDomain === 'string' ? websiteDomain.trim() : '';
+  if (!trimmedWebsiteId && !trimmedWebsiteDomain) {
+    throw new Error('Website ID or website domain is required to submit this form.');
+  }
+
+  const headers: Record<string, string> = {};
+  if (trimmedWebsiteId) {
+    headers['X-Website'] = trimmedWebsiteId;
+  }
+  if (trimmedWebsiteDomain) {
+    headers['X-Website-Domain'] = trimmedWebsiteDomain;
   }
 
   const response = await apiFetch<unknown>(`${API_BASE_URL}${endpoint}`, {
     method: 'POST',
-    headers: {
-      'X-Website': trimmedWebsiteId,
-    },
+    headers,
     body: JSON.stringify(payload),
   });
 
@@ -89,26 +97,38 @@ async function postPublicForm(
 
 export async function submitContactForm(
   websiteId: string,
-  payload: ContactFormSubmitPayload
+  payload: ContactFormSubmitPayload,
+  websiteDomain?: string
 ): Promise<FormSubmissionResult> {
   const email = normalizeRequiredEmail(payload.email);
   const name = typeof payload.name === 'string' ? payload.name.trim() : '';
   const message = typeof payload.message === 'string' ? payload.message.trim() : '';
 
-  return postPublicForm(PUBLIC_FORM_ENDPOINTS.CONTACT, websiteId, {
-    name,
-    email,
-    message,
-  });
+  return postPublicForm(
+    PUBLIC_FORM_ENDPOINTS.CONTACT,
+    websiteId,
+    {
+      name,
+      email,
+      message,
+    },
+    websiteDomain
+  );
 }
 
 export async function submitSubscribeForm(
   websiteId: string,
-  payload: SubscribeFormSubmitPayload
+  payload: SubscribeFormSubmitPayload,
+  websiteDomain?: string
 ): Promise<FormSubmissionResult> {
   const email = normalizeRequiredEmail(payload.email);
 
-  return postPublicForm(PUBLIC_FORM_ENDPOINTS.SUBSCRIBE, websiteId, {
-    email,
-  });
+  return postPublicForm(
+    PUBLIC_FORM_ENDPOINTS.SUBSCRIBE,
+    websiteId,
+    {
+      email,
+    },
+    websiteDomain
+  );
 }

@@ -4,6 +4,7 @@ import {
   isPreviewOrEditorContext,
   resolveFormActionType,
   resolveFormSubmitMode,
+  resolveFormWebsiteDomain,
   resolveFormWebsiteId,
   sanitizeRedirectUrl,
   type FormPreviewGuardContext,
@@ -102,12 +103,15 @@ export async function executeFormButtonAction(
     websiteId: params.websiteId,
     puck: params.puck,
   });
+  const websiteDomain = resolveFormWebsiteDomain({
+    puck: params.puck,
+  });
 
   try {
     const result =
       actionType === 'subscribe'
-        ? await submitSubscribeForm(websiteId, { email: params.payload.email })
-        : await submitContactForm(websiteId, params.payload);
+        ? await submitSubscribeForm(websiteId, { email: params.payload.email }, websiteDomain)
+        : await submitContactForm(websiteId, params.payload, websiteDomain);
 
     if (result.success) {
       return {
