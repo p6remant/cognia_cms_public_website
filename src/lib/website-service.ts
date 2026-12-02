@@ -5,8 +5,15 @@ const WEBSITE_ENDPOINT = 'api/v1.1/public_user/website/website/';
 
 interface PublicWebsiteResponse {
   data?: {
+    id?: unknown;
     content?: unknown;
   };
+}
+
+export interface PublicWebsiteRecord {
+  content: TemplatePuckData;
+  websiteId?: string;
+  domain: string;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -21,7 +28,7 @@ function isPuckData(value: unknown): value is TemplatePuckData {
   return Array.isArray(value.content) && isRecord(value.zones);
 }
 
-export async function fetchWebsiteByDomain(domain: string): Promise<TemplatePuckData> {
+export async function fetchWebsiteRecordByDomain(domain: string): Promise<PublicWebsiteRecord> {
   const apiBaseUrl = process.env.API_BASE_URL;
 
   if (!apiBaseUrl) {
@@ -40,5 +47,19 @@ export async function fetchWebsiteByDomain(domain: string): Promise<TemplatePuck
     throw new Error('The CMS response does not contain valid Puck page data.');
   }
 
-  return response.data.content;
+  const websiteId =
+    typeof response.data.id === 'string' && response.data.id.trim().length > 0
+      ? response.data.id.trim()
+      : undefined;
+
+  return {
+    content: response.data.content,
+    domain,
+    ...(websiteId ? { websiteId } : {}),
+  };
+}
+
+export async function fetchWebsiteByDomain(domain: string): Promise<TemplatePuckData> {
+  const record = await fetchWebsiteRecordByDomain(domain);
+  return record.content;
 }

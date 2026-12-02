@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { PuckPageRenderer } from '@/features/puck/components/PuckPageRenderer';
 import { ApiError } from '@/lib/api-client';
-import { fetchWebsiteByDomain } from '@/lib/website-service';
+import { fetchWebsiteRecordByDomain } from '@/lib/website-service';
 
 const getWebsite = cache(async () => {
   const requestHeaders = await headers();
@@ -23,7 +23,7 @@ const getWebsite = cache(async () => {
   }
 
   try {
-    return await fetchWebsiteByDomain(domain);
+    return await fetchWebsiteRecordByDomain(domain);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
       notFound();
@@ -37,13 +37,19 @@ export async function generateMetadata(): Promise<Metadata> {
   const website = await getWebsite();
 
   return {
-    title: website.root.props?.title || 'Website',
-    description: website.root.props?.description || undefined,
+    title: website.content.root.props?.title || 'Website',
+    description: website.content.root.props?.description || undefined,
   };
 }
 
 export default async function HomePage() {
   const website = await getWebsite();
 
-  return <PuckPageRenderer data={website} />;
+  return (
+    <PuckPageRenderer
+      data={website.content}
+      websiteId={website.websiteId}
+      websiteDomain={website.domain}
+    />
+  );
 }
