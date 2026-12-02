@@ -108,9 +108,11 @@ export async function submitContactForm(
     PUBLIC_FORM_ENDPOINTS.CONTACT,
     websiteId,
     {
-      name,
-      email,
-      message,
+      data: {
+        name,
+        email,
+        message,
+      },
     },
     websiteDomain
   );
