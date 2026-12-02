@@ -1,5 +1,32 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Config, Data, Slot } from '@puckeditor/core';
+import type {
+  ButtonProps as CmsButtonProps,
+  CTA1Props,
+  CTA2Props,
+  ClientPartnerProps,
+  Contact1Props,
+  FAQ1Props,
+  FAQ2Props,
+  Feature1Props,
+  Feature2Props,
+  FlexProps as CmsFlexProps,
+  Footer2Props,
+  FooterSimpleProps,
+  GridProps as CmsGridProps,
+  HeadingProps,
+  HeroProps,
+  ImageBlockProps,
+  LogosProps,
+  MapProps,
+  RichTextProps,
+  SpaceProps,
+  Stats1Props,
+  Stats2Props,
+  TeamSliderProps,
+  TextProps,
+  VideoBlockProps,
+} from '@/features/puck/cms/types';
 
 export type CssVariablesMap = Record<string, string>;
 
@@ -423,6 +450,31 @@ export type TemplatePuckComponentProps = {
   OrbitalShowcase: OrbitalShowcaseProps;
   AccordionList: AccordionListProps;
   TabbedAccordion: TabbedAccordionProps;
+  Hero: HeroProps;
+  TeamSection: TeamSliderProps;
+  ClientPartnerSection: ClientPartnerProps;
+  VideoUpload: VideoBlockProps;
+  ImageUpload: ImageBlockProps;
+  Logos: LogosProps;
+  Grid: Omit<CmsGridProps, 'items'> & { items?: Slot };
+  Flex: Omit<CmsFlexProps, 'items'> & { items?: Slot };
+  Space: SpaceProps;
+  Heading: HeadingProps;
+  Text: TextProps;
+  RichText: RichTextProps;
+  Button: CmsButtonProps;
+  Map: MapProps;
+  FooterSimple: FooterSimpleProps;
+  Footer2: Footer2Props;
+  CTA1: CTA1Props;
+  CTA2: CTA2Props;
+  FAQ1: FAQ1Props;
+  FAQ2: FAQ2Props;
+  Stats1: Stats1Props;
+  Stats2: Stats2Props;
+  Feature1: Feature1Props;
+  Feature2: Feature2Props;
+  Contact1: Contact1Props;
 };
 
 export interface TemplateRootProps {
