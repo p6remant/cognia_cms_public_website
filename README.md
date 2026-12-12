@@ -85,7 +85,7 @@ cognia_cms_public_template/
 │   ├── app/                    # Next.js App Router pages, layouts & global styles
 │   │   ├── globals.css         # Tailwind CSS v4 entry & theme tokens
 │   │   ├── layout.tsx          # Root layout with Google Fonts & metadata
-│   │   ├── page.tsx            # Template selection launcher (Template A)
+│   │   ├── page.tsx            # Website page rendered for the current domain
 │   │   └── templates/
 │   │       └── [templateId]/
 │   │           └── page.tsx    # Full website rendered dynamically via Puck (<PuckPageRenderer />)
@@ -103,7 +103,8 @@ cognia_cms_public_template/
 │   │       ├── TagBadge.tsx
 │   │       └── index.ts
 │   ├── data/
-│   │   └── template-a.json     # Backend template JSON (blocks, content & CSS styles)
+│   │       ├── template-a.json # Template A blocks, content & CSS styles
+│   │       └── template-b.json # Template B blocks, content & CSS styles
 │   ├── features/
 │   │   ├── puck/               # Puck Editor (<Render />) integration
 │   │   │   ├── components/

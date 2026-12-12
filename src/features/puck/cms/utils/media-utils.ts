@@ -3,12 +3,24 @@ import type {
   MediaType,
   // PdfPreviewHeight,
   VideoAspectRatio,
+  VideoAutoplay,
 } from '@/features/puck/cms/types';
 
 export type ResolvedVideoSource = {
   isValid: boolean;
   kind: 'native' | 'youtube' | 'vimeo' | 'empty';
   src: string;
+  errorMessage?: string;
+};
+
+/** Result of a URL typed into a media toolbar or inspector field. */
+export type MediaUrlInputResult = {
+  valid: boolean;
+  /**
+   * The trimmed URL to store. An empty string clears the media, which is why
+   * blank input counts as valid instead of as an error.
+   */
+  url: string;
   errorMessage?: string;
 };
 
@@ -168,6 +180,85 @@ export function resolveVideoSource(rawUrl?: string): ResolvedVideoSource {
   };
 }
 
+/**
+ * Resolves the autoplay mode, falling back to the legacy `autoPlayOnScroll`
+ * boolean that saved video nodes still carry.
+ */
+export function resolveVideoAutoplay(
+  autoplay: VideoAutoplay | undefined,
+  legacyAutoPlayOnScroll: boolean | undefined
+): VideoAutoplay {
+  if (autoplay) return autoplay;
+  return legacyAutoPlayOnScroll ? 'in-view' : 'off';
+}
+
+const IMAGE_DATA_URL_PREFIX = 'data:image/';
+
+/**
+ * Validates an image URL typed by hand. Accepts absolute http(s) URLs,
+ * root-relative paths, blob URLs and image data URLs; rejects other schemes
+ * (`javascript:`, `data:text/html`, …) so a pasted string cannot become an
+ * active payload. The stored value keeps the user's text rather than a
+ * normalised form, so the inspector shows exactly what was entered.
+ */
+export function resolveImageUrlInput(rawUrl?: string): MediaUrlInputResult {
+  const trimmed = rawUrl?.trim() ?? '';
+  if (!trimmed) {
+    return { valid: true, url: '' };
+  }
+
+  if (trimmed.startsWith('data:')) {
+    return trimmed.toLowerCase().startsWith(IMAGE_DATA_URL_PREFIX)
+      ? { valid: true, url: trimmed }
+      : {
+          valid: false,
+          url: '',
+          errorMessage: 'Only image data URLs are supported.',
+        };
+  }
+
+  if (trimmed.startsWith('blob:') || trimmed.startsWith('/')) {
+    return { valid: true, url: trimmed };
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return { valid: true, url: trimmed };
+    }
+  } catch {
+    // Fall through to the error below.
+  }
+
+  return {
+    valid: false,
+    url: '',
+    errorMessage: 'Enter an https:// or /path image URL.',
+  };
+}
+
+/**
+ * Validates a video URL typed by hand, reusing the playback resolver so the
+ * field accepts exactly the links the block can play: MP4/WebM/OGG files,
+ * YouTube and Vimeo pages, and absolute http(s) video URLs.
+ */
+export function resolveVideoUrlInput(rawUrl?: string): MediaUrlInputResult {
+  const trimmed = rawUrl?.trim() ?? '';
+  if (!trimmed) {
+    return { valid: true, url: '' };
+  }
+
+  if (!resolveVideoSource(trimmed).isValid) {
+    return {
+      valid: false,
+      url: '',
+      errorMessage: 'Enter an MP4/WebM URL or a YouTube/Vimeo link.',
+    };
+  }
+
+  return { valid: true, url: trimmed };
+}
+
 export function getVideoAspectRatioClass(aspectRatio?: VideoAspectRatio): string {
   switch (aspectRatio) {
     case '4/3':
@@ -176,6 +267,8 @@ export function getVideoAspectRatioClass(aspectRatio?: VideoAspectRatio): string
       return 'aspect-[21/9] w-full';
     case '1/1':
       return 'aspect-square w-full';
+    case 'auto':
+      return 'h-96 w-full';
     case '16/9':
     default:
       return 'aspect-video w-full';
@@ -204,10 +297,10 @@ export function getPdfViewerHeightClass(height?: PdfPreviewHeight): string {
     case 'sm':
       return 'h-96 w-full';
     case 'lg':
-      return 'h-[42rem] w-full';
+      return 'h-2xl w-full';
     case 'md':
     default:
-      return 'h-[32rem] w-full';
+      return 'h-lg w-full';
   }
 }
 */

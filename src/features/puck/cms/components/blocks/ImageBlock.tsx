@@ -40,7 +40,7 @@ export function ImageBlock({
           : 'border-slate-200 bg-white text-slate-900'
       }`}
     >
-      <BlockLayout layout={layout} className="mx-auto max-w-7xl px-6 py-12 sm:px-8 lg:px-12">
+      <BlockLayout layout={layout} className="cms-page-container py-12">
         {hasHeader && (
           <div className="mb-6 max-w-2xl space-y-2">
             {eyebrow && (
@@ -108,7 +108,7 @@ export function ImageBlock({
                       </>
                     ) : (
                       <div
-                        className={`flex min-h-52 w-full flex-col items-center justify-center p-6 text-center ${
+                        className={`flex min-h-20 w-full flex-col items-center justify-center p-6 text-center ${
                           isDark ? 'text-slate-400' : 'text-slate-500'
                         }`}
                       >

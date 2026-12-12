@@ -1,0 +1,128 @@
+import { useRef } from 'react';
+import { type PuckContext, type SlotComponent } from '@puckeditor/core';
+import { BlockLayout } from '@/features/puck/cms/components/BlockLayout';
+import { FloatingBlockToolbar } from '@/features/puck/cms/components/FloatingBlockToolbar';
+import { PuckSlot } from '@/features/puck/cms/components/PuckSlot';
+import { useBlockPropsUpdater } from '@/features/puck/cms/hooks/useBlockPropsUpdater';
+import { useBlockToolbarActions } from '@/features/puck/cms/hooks/useBlockToolbarActions';
+import { useSelectedBlockToolbar } from '@/features/puck/cms/hooks/useSelectedBlockToolbar';
+import type { ColumnsAlignItems, FlexProps, RowProps } from '@/features/puck/cms/types';
+import { RowBlockToolbar } from '@/features/puck/editor-kit/blocks/row/RowBlockToolbar';
+
+type RowContentProps = Omit<FlexProps, 'items'> & {
+  items?: SlotComponent;
+};
+
+type RowBlockComponentProps = RowContentProps & {
+  id: string;
+  puck: PuckContext;
+};
+
+const JUSTIFY_CLASS: Record<RowProps['justify'], string> = {
+  start: 'justify-start',
+  center: 'justify-center',
+  end: 'justify-end',
+  between: 'justify-between',
+};
+
+const ALIGN_CLASS: Record<ColumnsAlignItems, string> = {
+  start: 'items-start',
+  center: 'items-center',
+  end: 'items-end',
+  stretch: 'items-stretch',
+};
+
+function resolveGap(gap: unknown): number {
+  if (typeof gap !== 'number' || !Number.isFinite(gap)) return 16;
+  return Math.min(64, Math.max(0, Math.round(gap)));
+}
+
+function rowClass(
+  direction: RowProps['direction'],
+  justify: RowProps['justify'],
+  alignItems: ColumnsAlignItems
+): string {
+  const directionClass = direction === 'column' ? 'flex-col' : 'cms-row flex-row flex-wrap';
+  return `flex ${directionClass} ${JUSTIFY_CLASS[justify]} ${ALIGN_CLASS[alignItems]}`;
+}
+
+function RowBlockPublic({ items, layout, direction, justify, alignItems, gap }: RowContentProps) {
+  const resolvedGap = resolveGap(gap);
+  const Items = items;
+
+  return (
+    <BlockLayout layout={layout}>
+      {Items ? (
+        <Items
+          className={rowClass(direction, justify, alignItems)}
+          style={{ gap: `${String(resolvedGap)}px` }}
+        />
+      ) : null}
+    </BlockLayout>
+  );
+}
+
+function RowBlockEditor({
+  id,
+  puck,
+  layout,
+  direction,
+  justify,
+  alignItems,
+  gap,
+}: Omit<RowBlockComponentProps, 'puck'> & { puck: PuckContext }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const updateProps = useBlockPropsUpdater(id);
+  const { isToolbarOpen, closeToolbar } = useSelectedBlockToolbar(id);
+  const { canDuplicate, canDelete, duplicateBlock, deleteBlock } = useBlockToolbarActions(id);
+  const resolvedGap = resolveGap(gap);
+
+  return (
+    <>
+      <div ref={rootRef} className="min-w-0">
+        <BlockLayout layout={layout}>
+          <PuckSlot
+            puck={puck}
+            zone="items"
+            className={rowClass(direction, justify, alignItems)}
+            style={{ gap: `${String(resolvedGap)}px` }}
+            minEmptyHeight={40}
+          />
+        </BlockLayout>
+      </div>
+
+      <FloatingBlockToolbar
+        anchorRef={rootRef}
+        open={isToolbarOpen}
+        onClose={closeToolbar}
+        ariaLabel="Row settings"
+        label="Row & Stack"
+        componentId={id}
+        onDuplicate={canDuplicate ? duplicateBlock : undefined}
+        onDelete={canDelete ? deleteBlock : undefined}
+      >
+        <RowBlockToolbar
+          direction={direction}
+          justify={justify}
+          alignItems={alignItems}
+          gap={resolvedGap}
+          onChange={(patch) => {
+            updateProps(patch);
+          }}
+        />
+      </FloatingBlockToolbar>
+    </>
+  );
+}
+
+/**
+ * Row & Stack: a plain wrapping flex container. Direction, justification,
+ * cross-axis alignment and gap only; structure and reordering come from the
+ * floating toolbar's standard actions.
+ */
+export function RowBlock({ puck, ...props }: RowBlockComponentProps) {
+  if (!puck.isEditing) {
+    return <RowBlockPublic {...props} />;
+  }
+  return <RowBlockEditor puck={puck} {...props} />;
+}

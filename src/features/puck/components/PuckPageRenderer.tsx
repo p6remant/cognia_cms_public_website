@@ -1,8 +1,10 @@
 'use client';
 
-import { Render } from '@puckeditor/core';
-import { buildCssVarsStyle } from '@/components/ui';
+import { useMemo } from 'react';
+import type { CSSProperties } from 'react';
+import { Render, type Config } from '@puckeditor/core';
 import { puckConfig } from '@/features/puck/config/puck.config';
+import { migrateLegacyColumnsData } from '@/features/puck/cms/utils/columns-utils';
 import type { TemplatePuckData, ThemeStyleTokens } from '@/features/puck/types/puck.types';
 import { cn } from '@/lib/utils';
 
@@ -15,6 +17,11 @@ export interface PuckPageRendererProps {
   websiteDomain?: string;
 }
 
+function buildCssVarsStyle(vars?: Record<string, string>): CSSProperties | undefined {
+  if (!vars) return undefined;
+  return vars;
+}
+
 export function PuckPageRenderer({
   data,
   themeStyles,
@@ -23,6 +30,10 @@ export function PuckPageRenderer({
   websiteId,
   websiteDomain,
 }: PuckPageRendererProps) {
+  // Published pages created before the row-major Columns model still carry
+  // `col1…col5`; migrate them once so their content keeps rendering.
+  const resolvedData = useMemo(() => migrateLegacyColumnsData(data), [data]);
+
   return (
     <div
       id={isPreview ? undefined : 'main-content'}
@@ -31,8 +42,8 @@ export function PuckPageRenderer({
     >
       {themeStyles?.customCss ? <style>{themeStyles.customCss}</style> : null}
       <Render
-        config={puckConfig}
-        data={data}
+        config={puckConfig as unknown as Config}
+        data={resolvedData}
         metadata={{
           isPreview,
           ...(websiteId ? { websiteId } : {}),
