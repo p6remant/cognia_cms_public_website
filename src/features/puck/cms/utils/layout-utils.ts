@@ -37,6 +37,14 @@ export interface ResolveBlockLayoutStyleOptions {
   applyWidth?: boolean;
 }
 
+/**
+ * Options for {@link isLayoutResizableComponent}. Cells opt into `allowDerivedWidth`
+ * because a resize drag replaces their flex-derived width with a stored one.
+ */
+export interface LayoutResizableOptions {
+  allowDerivedWidth?: boolean;
+}
+
 export interface ResizableComponentData {
   type: string;
   props: {
@@ -83,6 +91,23 @@ function toFiniteNumber(value: unknown): number | null {
 
 function isLayoutRecord(value: unknown): value is Partial<LayoutFieldProps> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Returns true when a layout opts out of percentage widths and shrinks the block
+ * to its own content. Fit blocks are never resizable.
+ */
+export function isFitContentLayout(layout: unknown): boolean {
+  return isLayoutRecord(layout) && layout.fitContent === true;
+}
+
+/**
+ * Returns true when a layout shares its parent flex row equally with siblings.
+ * Grow wins over every stored width so a box can switch modes without losing
+ * the percentage it would fall back to.
+ */
+export function isGrowLayout(layout: unknown): boolean {
+  return isLayoutRecord(layout) && layout.grow === true;
 }
 
 /**
@@ -135,6 +160,33 @@ export function resolveBlockWidthStyle(
   const widthPercent = clampWidthPercent(layout?.widthPercent);
   const align = resolveBlockAlignment(layout?.align);
   const isResized = widthPercent < MAX_BLOCK_WIDTH_PERCENT;
+
+  // Grow blocks share the parent flex row: a zero basis plus flex-grow splits
+  // the leftover space evenly, which is the only way three boxes plus gaps fit
+  // without percentage rounding leaving a ragged edge.
+  if (isGrowLayout(layout)) {
+    return {
+      widthPercent: MAX_BLOCK_WIDTH_PERCENT,
+      align,
+      isResized: true,
+      style: { flex: '1 1 0%', minWidth: 0 },
+    };
+  }
+
+  // Fit blocks hug their content, ignore the percentage width slider, and keep
+  // their horizontal position through the same auto margins used when resized.
+  if (isFitContentLayout(layout)) {
+    return {
+      widthPercent,
+      align,
+      isResized: true,
+      style: {
+        width: 'fit-content',
+        maxWidth: '100%',
+        ...HORIZONTAL_ALIGN_MARGINS[align],
+      },
+    };
+  }
 
   if (layout?.marginLeftPercent !== undefined && typeof layout.marginLeftPercent === 'number') {
     const marginLeft = clampMarginPercent(layout.marginLeftPercent);
@@ -267,6 +319,12 @@ export function withLayoutDimensions(
     minHeightPx: clampMinHeightPx(minHeightPx),
   };
 
+  // Sections apply their padding through `layout.paddingBox`, so a resize drag
+  // must carry it across or the band loses its inner spacing on release.
+  if (rawLayout?.paddingBox && typeof rawLayout.paddingBox === 'object') {
+    nextLayout.paddingBox = rawLayout.paddingBox;
+  }
+
   if (nextLayout.minHeightPx === DEFAULT_BLOCK_MIN_HEIGHT_PX) {
     delete nextLayout.minHeightPx;
   }
@@ -363,10 +421,23 @@ export function resolveBlockLayoutStyle(
   layout?: Partial<LayoutFieldProps>,
   options?: ResolveBlockLayoutStyleOptions
 ): CSSProperties {
-  const padding =
+  const legacyPadding =
     typeof layout?.padding === 'string' && layout.padding.trim().length > 0
       ? layout.padding
       : '0px';
+  const paddingBox = layout?.paddingBox;
+  const paddingStyle: CSSProperties =
+    paddingBox && typeof paddingBox === 'object'
+      ? {
+          paddingTop: `${String(Math.max(0, Math.round(paddingBox.top || 0)))}px`,
+          paddingRight: `${String(Math.max(0, Math.round(paddingBox.right || 0)))}px`,
+          paddingBottom: `${String(Math.max(0, Math.round(paddingBox.bottom || 0)))}px`,
+          paddingLeft: `${String(Math.max(0, Math.round(paddingBox.left || 0)))}px`,
+        }
+      : {
+          paddingTop: legacyPadding,
+          paddingBottom: legacyPadding,
+        };
   const applyWidth = options?.applyWidth ?? true;
 
   const minHeightPx = clampMinHeightPx(layout?.minHeightPx);
@@ -375,8 +446,7 @@ export function resolveBlockLayoutStyle(
 
   if (!applyWidth) {
     return {
-      paddingTop: padding,
-      paddingBottom: padding,
+      ...paddingStyle,
       ...minHeightStyle,
     };
   }
@@ -384,21 +454,73 @@ export function resolveBlockLayoutStyle(
   const { style: widthStyle } = resolveBlockWidthStyle(layout);
 
   return {
-    paddingTop: padding,
-    paddingBottom: padding,
+    ...paddingStyle,
     ...widthStyle,
     ...minHeightStyle,
   };
 }
 
 /**
+ * Detects whether a HeroSlider props object represents a supplied-template HeroSlider
+ * rather than the standard CMS layout-wrapped HeroSliderBlock.
+ */
+export function isTemplateHeroSliderProps(props?: Record<string, unknown> | null): boolean {
+  if (!props || typeof props !== 'object') {
+    return false;
+  }
+  if (typeof props.styles === 'object' && props.styles !== null) {
+    return true;
+  }
+  if (typeof props.autoplayDurationMs === 'number') {
+    return true;
+  }
+  if (Array.isArray(props.slides) && props.slides.length > 0) {
+    const first: unknown = props.slides[0];
+    if (
+      typeof first === 'object' &&
+      first !== null &&
+      ('subtitle' in first || 'buttonText' in first || 'buttonHref' in first || 'image' in first)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Returns true when a component config or instance defines a layout field or prop,
- * excluding non-layout blocks such as Space.
+ * excluding non-layout blocks such as Space and supplied-template HeroSlider nodes.
  */
 export function isLayoutResizableComponent(
   fields?: Record<string, unknown> | null,
-  item?: ResizableComponentData | null
+  item?: ResizableComponentData | null,
+  options: LayoutResizableOptions = {}
 ): boolean {
+  if (item?.type === 'HeroSlider' && isTemplateHeroSliderProps(item.props)) {
+    return false;
+  }
+  if (!options.allowDerivedWidth) {
+    if (isFitContentLayout(item?.props.layout)) {
+      return false;
+    }
+    // An equal-share box normally derives its width from its siblings, so a
+    // width drag would have nothing to write. Cells opt in: the drag rebuilds
+    // the layout without `grow`/`fitContent`, turning the cell into a custom
+    // width and handing control to the Column's Widths setting.
+    if (isGrowLayout(item?.props.layout)) {
+      return false;
+    }
+  }
+
+  // Layouts without a percentage width control are fit-to-content and not resizable.
+  const layoutField = fields?.layout;
+  if (layoutField && typeof layoutField === 'object') {
+    const objectFields = (layoutField as { objectFields?: Record<string, unknown> }).objectFields;
+    if (objectFields && !('widthPercent' in objectFields)) {
+      return false;
+    }
+  }
+
   return Boolean((fields && 'layout' in fields) || (item && 'layout' in item.props));
 }
 
