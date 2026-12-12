@@ -172,6 +172,18 @@
   }
 }
 
+@media (max-width: 1023.98px) {
+  .cms-stack-mobile > * {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+.cms-row > * {
+  margin-inline: 0 !important;
+}
+
 .cms-scrollbar-hidden {
   scrollbar-width: none;
   -ms-overflow-style: none;
