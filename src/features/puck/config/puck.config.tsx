@@ -9,6 +9,7 @@ import {
   blockComponents,
   sectionComponentConfig,
 } from '@/features/puck/cms/config/block-components';
+import { widgetComponents } from '@/features/puck/cms/config/widget-components';
 import {
   ClientPartnerBlock,
   HeroSliderBlock,
@@ -1324,6 +1325,7 @@ export const puckConfig: PuckConfig = {
   components: wrapPuckComponents({
     ...puckComponents,
     ...blockComponents,
+    ...widgetComponents,
   }),
   root: {
     fields: {
