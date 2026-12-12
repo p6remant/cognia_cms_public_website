@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Cormorant_Garamond, Inter, Noto_Sans_Devanagari } from 'next/font/google';
-import { AppLink } from '@/components/ui';
 import './globals.css';
 
 const cormorant = Cormorant_Garamond({
@@ -41,12 +40,12 @@ export default function RootLayout({
       className={`${cormorant.variable} ${inter.variable} ${notoDevanagari.variable}`}
     >
       <body className="min-h-screen antialiased">
-        <AppLink
+        <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-dark focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-paper"
         >
           Skip to main content
-        </AppLink>
+        </a>
         {children}
       </body>
     </html>
