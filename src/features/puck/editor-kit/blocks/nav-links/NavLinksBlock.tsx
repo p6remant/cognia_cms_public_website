@@ -15,6 +15,10 @@ import { useBlockToolbarActions } from '@/features/puck/cms/hooks/useBlockToolba
 import { useSelectedBlockToolbar } from '@/features/puck/cms/hooks/useSelectedBlockToolbar';
 import type { NavLinkItem, NavLinksBlockProps } from '@/features/puck/cms/types';
 import { cn } from '@/lib/utils';
+import {
+  resolveFlexResponsiveProps,
+  resolveResponsiveVisibilityClass,
+} from '@/features/puck/cms/utils/responsive-utils';
 import { resolveTypographyStyle } from '@/features/puck/cms/utils/style-utils';
 
 type NavLinksBlockComponentProps = NavLinksBlockProps & {
@@ -59,17 +63,24 @@ function resolveGap(value: unknown): number {
 function linksClass(
   props: NavLinksBlockProps,
   gap: number
-): { className: string; style: { gap: string } } {
+): { className: string; style: CSSProperties } {
   const isColumn = props.direction === 'column';
+  const responsiveFlex = resolveFlexResponsiveProps(
+    props.direction,
+    gap,
+    props.align,
+    props.responsive
+  );
   return {
     className: cn(
       'flex w-full min-w-0',
       isColumn ? 'flex-col' : 'flex-row items-center',
       props.wrap && !isColumn && 'flex-wrap',
       isColumn ? COL_ALIGN_CLASS[props.align] : ROW_ALIGN_CLASS[props.align],
-      SIZE_CLASS[props.size]
+      SIZE_CLASS[props.size],
+      responsiveFlex.className
     ),
-    style: { gap: `${String(gap)}px` },
+    style: { gap: `${String(gap)}px`, ...responsiveFlex.style },
   };
 }
 
@@ -122,10 +133,11 @@ function NavLinksPublic(props: NavLinksBlockProps) {
     lineHeight: props.lineHeight,
   });
   const hoverColor = resolveLinkColor(props.hoverColor);
+  const visibilityClass = resolveResponsiveVisibilityClass(props.responsive, false);
 
   return (
     <BlockLayout layout={props.layout}>
-      <nav aria-label={resolveLabel(props.ariaLabel)} className="w-full">
+      <nav aria-label={resolveLabel(props.ariaLabel)} className={cn('w-full', visibilityClass)}>
         <ul className={resolved.className} style={resolved.style}>
           {items.map((item, index) => (
             <li key={`${item.label}-${String(index)}`}>
@@ -155,6 +167,7 @@ function NavLinksEditor({
   letterSpacingPx,
   lineHeight,
   layout,
+  responsive,
 }: NavLinksBlockComponentProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const getPuck = useGetPuck();
@@ -178,9 +191,10 @@ function NavLinksEditor({
     lineHeight,
   });
   const resolved = linksClass(
-    { items, direction, gap, align, wrap, size, color, layout },
+    { items, direction, gap, align, wrap, size, color, layout, responsive },
     resolvedGap
   );
+  const visibilityClass = resolveResponsiveVisibilityClass(responsive, true);
 
   const openData = () => {
     const live = getPuck();
@@ -197,7 +211,7 @@ function NavLinksEditor({
     <>
       <div ref={rootRef}>
         <BlockLayout layout={layout}>
-          <nav aria-label={resolveLabel(ariaLabel)} className="w-full">
+          <nav aria-label={resolveLabel(ariaLabel)} className={cn('w-full', visibilityClass)}>
             <ul className={resolved.className} style={resolved.style}>
               {resolvedItems.map((item, index) => (
                 <li key={`${item.label}-${String(index)}`}>
