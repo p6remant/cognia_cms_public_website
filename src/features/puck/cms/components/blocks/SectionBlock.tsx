@@ -30,6 +30,10 @@ import {
   resolveSectionStyle,
   resolveSectionSurfaceClass,
 } from '@/features/puck/cms/utils/section-utils';
+import {
+  resolveResponsiveVisibilityClass,
+  resolveSectionResponsiveProps,
+} from '@/features/puck/cms/utils/responsive-utils';
 import { cn } from '@/lib/utils';
 
 /**
@@ -174,6 +178,8 @@ function SectionBlockPublic({ items, layout, ...props }: SectionBlockContentProp
   const resolvedAnchorId = sanitizeAnchorId(resolved.anchorId);
   const contentClass = sectionContentClass(resolved.contentAlign);
   const contentWidthClass = sectionContentWidthClass(resolved.contentWidth);
+  const responsiveSection = resolveSectionResponsiveProps(props.responsive);
+  const responsiveVisibilityClass = resolveResponsiveVisibilityClass(props.responsive, false);
   const Slot = items;
   const slot = Slot ? <Slot className={contentClass} /> : null;
 
@@ -183,9 +189,11 @@ function SectionBlockPublic({ items, layout, ...props }: SectionBlockContentProp
       className={cn(
         'relative',
         resolved.widthMode === 'fit' ? 'w-fit' : 'w-full',
-        resolveSectionSurfaceClass(resolved.background)
+        resolveSectionSurfaceClass(resolved.background),
+        responsiveSection.className,
+        responsiveVisibilityClass
       )}
-      style={resolveSectionStyle({ ...resolved, layout })}
+      style={{ ...resolveSectionStyle({ ...resolved, layout }), ...responsiveSection.style }}
     >
       <BackgroundLayers {...props} />
       <div className={SECTION_INNER_CLASS}>
@@ -210,6 +218,8 @@ function SectionBlockEditor({
   const resolved = resolveSectionProps(props);
   const resolvedAnchorId = sanitizeAnchorId(resolved.anchorId);
   const contentWidthClass = sectionContentWidthClass(resolved.contentWidth);
+  const responsiveSection = resolveSectionResponsiveProps(props.responsive);
+  const responsiveVisibilityClass = resolveResponsiveVisibilityClass(props.responsive, true);
 
   return (
     <>
@@ -220,12 +230,14 @@ function SectionBlockEditor({
           'relative',
           resolved.widthMode === 'fit' ? 'w-fit' : 'w-full',
           resolveSectionSurfaceClass(resolved.background),
+          responsiveSection.className,
+          responsiveVisibilityClass,
           // Hidden sections stay on the canvas so they can be switched back on;
           // the dashed amber frame is the only difference from a live section.
           resolved.hiddenOnSite &&
             'outline-2 outline-dashed outline-amber-400 outline-offset-[-2px]'
         )}
-        style={resolveSectionStyle({ ...resolved, layout })}
+        style={{ ...resolveSectionStyle({ ...resolved, layout }), ...responsiveSection.style }}
       >
         {resolvedAnchorId && isSelected ? (
           <span className="pointer-events-none absolute -top-5 left-0 z-10 rounded bg-neutral-900/90 px-1.5 py-0.5 font-mono text-[10px] font-medium text-white select-none">
