@@ -1,174 +1,202 @@
+'use client';
+
+import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { BlockLayout } from '@/features/puck/cms/components/BlockLayout';
-import { getTextAlignClass } from '@/features/puck/cms/config/field-options';
-import { useSlider } from '@/features/puck/cms/hooks/useSlider';
-import type { HeroSliderProps } from '@/features/puck/cms/types';
+import { resolvePageContainerClass } from '@/features/puck/cms/utils/page-layout';
 
-export function HeroSliderBlock({
-  slides,
-  autoScroll,
-  autoScrollInterval,
-  scrollDirection,
-  showArrows,
-  showDots,
-  align,
-  theme,
-  layout,
-}: HeroSliderProps) {
-  const isDark = theme === 'dark';
-  const totalSlides = slides.length;
-  const { currentIndex, totalPages, next, prev, goTo } = useSlider({
-    totalItems: totalSlides,
-    itemsPerView: 1,
-    autoScroll,
-    autoScrollInterval,
-    scrollDirection,
-  });
+type JsonRecord = Record<string, unknown>;
 
-  const activeSlide = slides[currentIndex] ?? {
-    badge: 'CMS LAW PLATFORM',
-    title: 'Add a slide to get started',
-    description: 'Configure your hero slides in the right sidebar panel.',
-    ctaLabel: 'Get Started',
-    bgImage: '',
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function getString(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function getRecords(value: unknown): JsonRecord[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord);
+}
+
+function getClasses(props: JsonRecord): Record<string, string> {
+  const styles = isRecord(props.styles) ? props.styles : null;
+  const classes = styles && isRecord(styles.classes) ? styles.classes : null;
+  if (!classes) return {};
+  const out: Record<string, string> = {};
+  for (const [key, entry] of Object.entries(classes)) {
+    if (typeof entry === 'string' && entry.trim()) {
+      out[key] = entry;
+    }
+  }
+  return out;
+}
+
+function getNodeStyle(props: JsonRecord): JsonRecord | undefined {
+  if (!isRecord(props.style)) return undefined;
+  return props.style;
+}
+
+function hasRenderableContent(value: unknown): boolean {
+  if (typeof value === 'string') return value.trim().length > 0;
+  return value != null;
+}
+
+function getRenderableContent(value: unknown): ReactNode {
+  if (typeof value === 'string' || typeof value === 'number') return value;
+  return null;
+}
+
+/**
+ * Supplied-template HeroSlider renderer. Design-path HeroSlider nodes are
+ * Section + Carousel presets and never reach this component.
+ */
+export function HeroSliderBlock(props: JsonRecord) {
+  const classes = getClasses(props);
+  const slides = getRecords(props.slides);
+  const anchorId = getString(props.anchorId);
+  const autoplayDurationMs =
+    typeof props.autoplayDurationMs === 'number' && props.autoplayDurationMs >= 1000
+      ? props.autoplayDurationMs
+      : 0;
+
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    if (autoplayDurationMs <= 0 || slides.length <= 1) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % slides.length);
+    }, autoplayDurationMs);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [autoplayDurationMs, slides.length]);
+
+  const safeIndex = slides.length > 0 ? activeIndex % slides.length : 0;
+  const activeSlide = slides[safeIndex] ?? {
+    title: 'Strategic Legal Excellence',
+    subtitle: 'Premier corporate, commercial, and appellate counsel.',
+    buttonText: 'CONTACT NOW',
+    buttonHref: '#contact',
+    image: '',
   };
-
-  const hasBgImage = Boolean(activeSlide.bgImage?.trim());
-
-  const alignContainerClass =
-    align === 'center'
-      ? 'mx-auto text-center items-center'
-      : align === 'right'
-        ? 'ml-auto text-right items-end'
-        : 'mr-auto text-left items-start';
+  const slideImage = getString(activeSlide.image) || getString(activeSlide.bgImage);
+  const slideSubtitle = activeSlide.subtitle ?? activeSlide.description;
+  const slideButtonText = activeSlide.buttonText ?? activeSlide.ctaLabel;
+  const slideButtonHref = getString(activeSlide.buttonHref, '#contact');
 
   return (
     <section
-      className={`relative w-full overflow-hidden border-b transition-all ${
-        isDark
-          ? 'border-neutral-800 bg-neutral-950 text-white'
-          : 'border-slate-200 bg-slate-50 text-slate-900'
-      }`}
+      id={anchorId || undefined}
+      className={
+        classes.section ||
+        'relative flex w-full min-h-[580px] items-center overflow-hidden bg-[#eae6e1] select-none sm:min-h-[620px] lg:min-h-[680px]'
+      }
+      style={getNodeStyle(props)}
+      data-template-node=""
     >
-      {hasBgImage && (
-        <div className="absolute inset-0 z-0">
-          <img
-            src={activeSlide.bgImage}
-            alt={activeSlide.title || 'Slide background'}
-            className="h-full w-full object-cover transition-opacity duration-500"
-          />
-          <div className={`absolute inset-0 ${isDark ? 'bg-neutral-950/75' : 'bg-slate-950/60'}`} />
-        </div>
-      )}
+      {slideImage ? (
+        <img
+          src={slideImage}
+          alt={getString(activeSlide.title) || 'Hero slide'}
+          className="absolute inset-0 z-0 h-full w-full object-cover transition-opacity duration-700"
+        />
+      ) : null}
+      <div
+        aria-hidden="true"
+        className={
+          classes.overlay ||
+          'pointer-events-none absolute inset-0 z-10 bg-white/25 backdrop-blur-[0.5px]'
+        }
+      />
 
-      <BlockLayout layout={layout} className="relative z-10 cms-page-container">
-        <div className="py-16 sm:py-24">
-          <div
-            className={`flex max-w-3xl flex-col space-y-5 ${alignContainerClass} ${getTextAlignClass(align)}`}
+      <div
+        className={resolvePageContainerClass(
+          classes.contentContainer ||
+            'relative z-20 mx-auto w-full max-w-[1200px] px-6 pt-16 pb-36 sm:px-12 lg:px-16 lg:pb-44'
+        )}
+      >
+        <div className={classes.accentBar || 'mb-6 h-[3px] w-12 bg-[#1a1a1a]'} aria-hidden="true" />
+        <h1
+          className={
+            classes.title ||
+            'mb-6 font-sans text-4xl leading-[1.15] font-bold tracking-tight text-[#1a1a1a] sm:text-5xl lg:text-[62px]'
+          }
+        >
+          {getRenderableContent(activeSlide.title)}
+        </h1>
+        {hasRenderableContent(slideSubtitle) ? (
+          <p
+            className={
+              classes.subtitle ||
+              'mb-8 max-w-xl font-sans text-sm leading-relaxed whitespace-pre-line text-[#1a1a1a]/80 sm:text-base'
+            }
           >
-            {activeSlide.badge && (
-              <span
-                className={`inline-flex items-center px-3 py-1 text-xs font-semibold tracking-wider uppercase ${
-                  hasBgImage || isDark
-                    ? 'border border-white/20 bg-white/10 text-white'
-                    : 'border border-slate-300 bg-white text-slate-700'
-                }`}
-              >
-                {activeSlide.badge}
-              </span>
-            )}
+            {getRenderableContent(slideSubtitle)}
+          </p>
+        ) : null}
+        {hasRenderableContent(slideButtonText) ? (
+          <a
+            href={slideButtonHref}
+            className={
+              classes.ctaButton ||
+              'inline-flex items-center space-x-3 rounded-[2px] bg-[#b5966d] px-8 py-4 text-xs font-bold tracking-[0.2em] text-white uppercase transition-all hover:bg-[#a3845b]'
+            }
+          >
+            <span>{getRenderableContent(slideButtonText)}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        ) : null}
 
-            <h1
-              className={`text-3xl font-bold tracking-tight sm:text-5xl ${
-                hasBgImage || isDark ? 'text-white' : 'text-slate-900'
-              }`}
-            >
-              {activeSlide.title}
-            </h1>
-
-            {activeSlide.description && (
-              <p
-                className={`text-base leading-relaxed sm:text-lg ${
-                  hasBgImage || isDark ? 'text-slate-200' : 'text-slate-600'
-                }`}
-              >
-                {activeSlide.description}
-              </p>
-            )}
-
-            {activeSlide.ctaLabel && (
-              <div className="pt-2">
+        {slides.length > 1 ? (
+          <div className="mt-8 flex items-center gap-2.5">
+            {slides.map((slide, idx) => {
+              const isCurrent = idx === safeIndex;
+              return (
                 <button
+                  key={getString(slide.id, `hero-slide-dot-${String(idx)}`)}
                   type="button"
-                  className={`inline-flex items-center px-6 py-3 text-sm font-semibold transition-colors ${
-                    hasBgImage || isDark
-                      ? 'bg-white text-slate-950 hover:bg-slate-100'
-                      : 'bg-slate-900 text-white hover:bg-slate-800'
+                  aria-label={`Go to slide ${String(idx + 1)}`}
+                  aria-current={isCurrent ? 'true' : undefined}
+                  onClick={() => {
+                    setActiveIndex(idx);
+                  }}
+                  className={`h-2 cursor-pointer rounded-full transition-all ${
+                    isCurrent ? 'w-8 bg-[#b5966d]' : 'w-2.5 bg-[#1a1a1a]/35 hover:bg-[#1a1a1a]/65'
                   }`}
-                >
-                  {activeSlide.ctaLabel}
-                </button>
-              </div>
-            )}
+                />
+              );
+            })}
           </div>
-        </div>
-      </BlockLayout>
+        ) : null}
+      </div>
 
-      {showArrows && totalPages > 1 && (
+      {slides.length > 1 ? (
         <>
           <button
             type="button"
-            onClick={prev}
             aria-label="Previous slide"
-            className={`absolute top-1/2 left-4 z-20 -translate-y-1/2 p-2.5 transition-colors ${
-              hasBgImage || isDark
-                ? 'border border-white/20 bg-neutral-900/70 text-white hover:bg-neutral-800'
-                : 'border border-slate-200 bg-white/90 text-slate-900 hover:bg-white'
-            }`}
+            onClick={() => {
+              setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length);
+            }}
+            className="absolute top-1/2 left-3 z-30 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[2px] bg-white/80 text-[#1a1a1a] shadow-sm backdrop-blur-xs transition hover:bg-[#b5966d] hover:text-white sm:left-6"
           >
-            <ChevronLeft className="h-5 w-5" />
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </button>
           <button
             type="button"
-            onClick={next}
             aria-label="Next slide"
-            className={`absolute top-1/2 right-4 z-20 -translate-y-1/2 p-2.5 transition-colors ${
-              hasBgImage || isDark
-                ? 'border border-white/20 bg-neutral-900/70 text-white hover:bg-neutral-800'
-                : 'border border-slate-200 bg-white/90 text-slate-900 hover:bg-white'
-            }`}
+            onClick={() => {
+              setActiveIndex((prev) => (prev + 1) % slides.length);
+            }}
+            className="absolute top-1/2 right-3 z-30 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[2px] bg-white/80 text-[#1a1a1a] shadow-sm backdrop-blur-xs transition hover:bg-[#b5966d] hover:text-white sm:right-6"
           >
-            <ChevronRight className="h-5 w-5" />
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
           </button>
         </>
-      )}
-
-      {showDots && totalPages > 1 && (
-        <div className="relative z-20 flex items-center justify-center gap-2 pb-6">
-          {Array.from({ length: totalPages }).map((_, idx) => {
-            const isActive = idx === currentIndex;
-            return (
-              <button
-                key={`hero-dot-${String(idx)}`}
-                type="button"
-                onClick={() => {
-                  goTo(idx);
-                }}
-                aria-label={`Go to slide ${String(idx + 1)}`}
-                className={`h-2 transition-all ${
-                  isActive
-                    ? hasBgImage || isDark
-                      ? 'w-7 bg-white'
-                      : 'w-7 bg-slate-900'
-                    : hasBgImage || isDark
-                      ? 'w-2 bg-white/40 hover:bg-white/70'
-                      : 'w-2 bg-slate-300 hover:bg-slate-400'
-                }`}
-              />
-            );
-          })}
-        </div>
-      )}
+      ) : null}
     </section>
   );
 }

@@ -153,6 +153,24 @@
   }
 }
 
+/*
+ * Floating quick-contact FAB. Must dock to the viewport, not the end of the
+ * page flow. !important beats Puck/width-wrapper margins that would otherwise
+ * fall back to the element's static (in-flow) position.
+ */
+.cms-floating-contact-root,
+[data-cms-floating-contact='true'] {
+  position: fixed !important;
+  top: var(--cms-fc-top, auto) !important;
+  right: var(--cms-fc-right, 1.5rem) !important;
+  bottom: var(--cms-fc-bottom, 1.5rem) !important;
+  left: var(--cms-fc-left, auto) !important;
+  z-index: var(--cms-fc-z, 40);
+  width: fit-content !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+
 .cms-page-container {
   width: 100%;
   max-width: var(--page-content-max-width, 80rem);

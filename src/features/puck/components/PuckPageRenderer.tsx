@@ -5,6 +5,8 @@ import type { CSSProperties } from 'react';
 import { Render, type Config } from '@puckeditor/core';
 import { puckConfig } from '@/features/puck/config/puck.config';
 import { migrateLegacyColumnsData } from '@/features/puck/cms/utils/columns-utils';
+import { migrateLegacyFaqData } from '@/features/puck/cms/utils/faq-utils';
+import { migrateLegacyHeroSliderData } from '@/features/puck/cms/utils/hero-slider-utils';
 import type { TemplatePuckData, ThemeStyleTokens } from '@/features/puck/types/puck.types';
 import { cn } from '@/lib/utils';
 
@@ -32,7 +34,12 @@ export function PuckPageRenderer({
 }: PuckPageRendererProps) {
   // Published pages created before the row-major Columns model still carry
   // `col1…col5`; migrate them once so their content keeps rendering.
-  const resolvedData = useMemo(() => migrateLegacyColumnsData(data), [data]);
+  // Flat Design-tab HeroSlider nodes become Section + Carousel trees; legacy
+  // FaqList nodes become Accordion trees.
+  const resolvedData = useMemo(
+    () => migrateLegacyHeroSliderData(migrateLegacyFaqData(migrateLegacyColumnsData(data))),
+    [data]
+  );
 
   return (
     <div
