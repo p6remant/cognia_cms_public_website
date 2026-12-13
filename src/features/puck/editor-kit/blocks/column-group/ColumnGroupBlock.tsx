@@ -5,6 +5,10 @@ import { FloatingBlockToolbar } from '@/features/puck/cms/components/FloatingBlo
 import { PuckSlot } from '@/features/puck/cms/components/PuckSlot';
 import { useBlockToolbarActions } from '@/features/puck/cms/hooks/useBlockToolbarActions';
 import { useSelectedBlockToolbar } from '@/features/puck/cms/hooks/useSelectedBlockToolbar';
+import {
+  resolveFlexResponsiveProps,
+  resolveResponsiveVisibilityClass,
+} from '@/features/puck/cms/utils/responsive-utils';
 import type {
   ColumnGroupBlockProps,
   ColumnGroupWidthMode,
@@ -76,16 +80,22 @@ function ColumnGroupPublic({
   alignItems,
   gap,
   stackOnMobile,
+  responsive,
 }: ColumnGroupContentProps) {
   const Items = items;
   const resolvedGap = resolveGap(gap);
+  const responsiveFlex = resolveFlexResponsiveProps(direction, resolvedGap, justify, responsive);
+  const visibilityClass = resolveResponsiveVisibilityClass(responsive, false);
 
   return (
-    <BlockLayout layout={layout}>
+    <BlockLayout layout={layout} className={visibilityClass || undefined}>
       {Items ? (
         <Items
-          className={groupClass(justify, alignItems, direction, stackOnMobile)}
-          style={{ gap: `${String(resolvedGap)}px` }}
+          className={cn(
+            groupClass(justify, alignItems, direction, stackOnMobile),
+            responsiveFlex.className
+          )}
+          style={{ gap: `${String(resolvedGap)}px`, ...responsiveFlex.style }}
         />
       ) : null}
     </BlockLayout>
@@ -120,12 +130,14 @@ function ColumnGroupEditor({
   alignItems,
   gap,
   stackOnMobile,
+  responsive,
 }: Omit<ColumnGroupBlockComponentProps, 'puck'> & { puck: PuckContext }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const getPuck = useGetPuck();
   const { isToolbarOpen, closeToolbar } = useSelectedBlockToolbar(id);
   const { canDuplicate, canDelete, duplicateBlock, deleteBlock } = useBlockToolbarActions(id);
   const resolvedGap = resolveGap(gap);
+  const responsiveFlex = resolveFlexResponsiveProps(direction, resolvedGap, justify, responsive);
   const zone = `${id}:items`;
 
   // The selector must return a primitive: a fresh array on every store read
@@ -221,8 +233,11 @@ function ColumnGroupEditor({
           <PuckSlot
             puck={puck}
             zone="items"
-            className={groupClass(justify, alignItems, direction, stackOnMobile)}
-            style={{ gap: `${String(resolvedGap)}px` }}
+            className={cn(
+              groupClass(justify, alignItems, direction, stackOnMobile),
+              responsiveFlex.className
+            )}
+            style={{ gap: `${String(resolvedGap)}px`, ...responsiveFlex.style }}
             minEmptyHeight={48}
           />
         </BlockLayout>
