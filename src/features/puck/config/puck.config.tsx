@@ -253,7 +253,7 @@ function wrapPuckComponents(components: PuckConfig['components']): PuckConfig['c
               ? EDITOR_CELL_MIN_PX
               : undefined;
           const boxResponsive =
-            key === 'ColumnBlock' && props.responsive
+            (key === 'ColumnBlock' || key === 'SectionBlock') && props.responsive
               ? resolveBoxResponsiveProps(props.responsive)
               : undefined;
           const wrapperClassName =
