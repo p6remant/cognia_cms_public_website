@@ -71,6 +71,7 @@ import {
   type CmsEditorComponentProps,
   type LayoutFieldProps,
   type PuckConfig,
+  type ResponsiveProps,
 } from '@/features/puck/cms/types';
 import { FOOTER_SIMPLE_PRESET } from '@/features/puck/editor-kit/blocks/footer/footer-simple-preset';
 import { FOOTER_2_PRESET } from '@/features/puck/editor-kit/blocks/footer/footer2-preset';
@@ -95,6 +96,7 @@ import {
   clampWidthPercent,
   isTemplateHeroSliderProps,
 } from '@/features/puck/cms/utils/layout-utils';
+import { resolveBoxResponsiveProps } from '@/features/puck/cms/utils/responsive-utils';
 
 type ResizableRenderProps = {
   id: string;
@@ -110,6 +112,7 @@ type ResizableRenderProps = {
   insetBottom?: unknown;
   insetLeft?: unknown;
   zIndex?: unknown;
+  responsive?: ResponsiveProps;
   puck?: Partial<PuckContext>;
 };
 
@@ -142,13 +145,28 @@ function insetPx(value: unknown): string | undefined {
  * normal flow so the page does not keep an empty footprint for floating chrome.
  */
 function hoistedPlacementStyle(props: ResizableRenderProps): CSSProperties | undefined {
+  const boxResponsiveStyle =
+    props.responsive?.tablet?.widthPercent !== undefined ||
+    props.responsive?.mobile?.widthPercent !== undefined
+      ? resolveBoxResponsiveProps(props.responsive).style
+      : undefined;
+
   if (props.position === 'sticky') {
     const top = typeof props.insetTop === 'number' ? props.insetTop : 0;
     const zIndex = typeof props.zIndex === 'number' ? props.zIndex : undefined;
-    return { position: 'sticky', top: `${String(Math.round(top))}px`, zIndex };
+    return {
+      ...boxResponsiveStyle,
+      position: 'sticky',
+      top: `${String(Math.round(top))}px`,
+      zIndex,
+    };
   }
 
-  if (props.position !== 'fixed') return undefined;
+  if (props.position !== 'fixed') {
+    return boxResponsiveStyle && Object.keys(boxResponsiveStyle).length > 0
+      ? boxResponsiveStyle
+      : undefined;
+  }
 
   // Clear flow margins from width/align resolution — auto margins on a fixed
   // box can fall back toward the element's static (in-flow) position, which
@@ -234,6 +252,19 @@ function wrapPuckComponents(components: PuckConfig['components']): PuckConfig['c
             key === 'ColumnBlock' && props.puck?.isEditing === true
               ? EDITOR_CELL_MIN_PX
               : undefined;
+          const boxResponsive =
+            (key === 'ColumnBlock' || key === 'SectionBlock') && props.responsive
+              ? resolveBoxResponsiveProps(props.responsive)
+              : undefined;
+          const wrapperClassName =
+            [
+              key === 'FloatingContact' && props.position === 'fixed'
+                ? 'cms-floating-contact-root'
+                : undefined,
+              boxResponsive?.className || undefined,
+            ]
+              .filter(Boolean)
+              .join(' ') || undefined;
 
           return (
             <BlockWidthWrapper
@@ -248,11 +279,7 @@ function wrapPuckComponents(components: PuckConfig['components']): PuckConfig['c
               minWidthPx={cellFloorPx}
               minHeightPx={cellFloorPx}
               style={hoistedPlacementStyle(props)}
-              className={
-                key === 'FloatingContact' && props.position === 'fixed'
-                  ? 'cms-floating-contact-root'
-                  : undefined
-              }
+              className={wrapperClassName}
             >
               <OriginalRender {...props} />
             </BlockWidthWrapper>
